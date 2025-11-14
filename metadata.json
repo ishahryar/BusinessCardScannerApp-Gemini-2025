@@ -1,0 +1,7 @@
+{
+  "name": "Gemini Contact Scanner",
+  "description": "Scan business cards and signs using your camera. Instantly extract contact details and generate personalized outreach emails and messages with Gemini.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
