@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # Only the default branch runs on push; every other branch is covered by the
+  # pull_request trigger. Watching both would run each PR commit twice.
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
 
 jobs:
