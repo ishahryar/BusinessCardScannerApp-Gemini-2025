@@ -10,23 +10,35 @@ declare const google: any;
 
 interface ConnectAccountsProps {
   onComplete: (user: GoogleUser, client: TokenClient) => void;
-  gapiReady: boolean;
 }
 
-const ConnectAccounts: React.FC<ConnectAccountsProps> = ({ onComplete, gapiReady }) => {
+const ConnectAccounts: React.FC<ConnectAccountsProps> = ({ onComplete }) => {
   const signInButtonRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [isGsiLoaded, setIsGsiLoaded] = useState(false);
   const [showTroubleshooting, setShowTroubleshooting] = useState(false);
 
   // Poll for the Google Sign-In (GSI) script to be loaded, as it's asynchronous.
+  // Bounded, so a blocked or failed script shows an error instead of spinning
+  // every 100ms for as long as the tab stays open.
   useEffect(() => {
+    const GSI_LOAD_TIMEOUT_MS = 10_000;
+    const startedAt = Date.now();
+
     const interval = setInterval(() => {
       if (typeof google !== 'undefined' && google.accounts) {
         setIsGsiLoaded(true);
         clearInterval(interval);
+        return;
+      }
+      if (Date.now() - startedAt > GSI_LOAD_TIMEOUT_MS) {
+        clearInterval(interval);
+        setError(
+          'Google Sign-In failed to load. Check your connection, or whether an ad blocker is blocking accounts.google.com.'
+        );
       }
     }, 100);
+
     return () => clearInterval(interval);
   }, []);
 

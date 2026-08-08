@@ -5,37 +5,18 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Gemini Contact Scanner</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              'brand-primary': '#4f46e5',
-              'brand-secondary': '#7c3aed',
-              'dark-bg': '#111827',
-              'dark-card': '#1f2937',
-              'dark-border': '#374151',
-              'dark-text': '#d1d5db',
-              'dark-text-secondary': '#9ca3af',
-            }
-          }
-        }
-      }
-    </script>
+    <!--
+      Tailwind is compiled from index.css at build time. The previous
+      cdn.tailwindcss.com script tag is explicitly not supported for production
+      by Tailwind, and shipped the full engine to every visitor.
+
+      The React importmap pointing at aistudiocdn.com has also been removed:
+      Vite resolves and bundles React from node_modules, so the importmap only
+      risked loading a second, different copy at runtime.
+    -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://apis.google.com/js/api.js" async defer></script>
-  <script type="importmap">
-{
-  "imports": {
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.28.0",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "react": "https://aistudiocdn.com/react@^19.2.0"
-  }
-}
-</script>
-</head>
+  </head>
   <body class="bg-dark-bg text-dark-text">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>

@@ -1,49 +1,38 @@
 import { ContactInfo, Crm } from '../types';
 
-// This is a simulated service. In a real application, this would involve
-// OAuth authentication and actual API calls to the respective CRM services.
+// ---------------------------------------------------------------------------
+// NOT IMPLEMENTED.
+//
+// This module previously simulated a CRM sync with `setTimeout` and
+// `Math.random() > 0.1`, reporting "Successfully synced" roughly 90% of the
+// time. No request was ever made and no contact was ever stored, so anyone
+// relying on those green success messages was losing every lead they scanned.
+//
+// Reporting success for work that did not happen is worse than reporting
+// nothing, so the simulation has been removed rather than left in place. Real
+// persistence lands in Phase 1 (see docs/ROADMAP.md), where contacts are
+// written to the application's own database; outbound sync to HubSpot and
+// Salesforce follows in Phase 4.
+// ---------------------------------------------------------------------------
 
-const simulateApiCall = (crmName: string, contactName?: string): Promise<{ success: boolean; message: string }> => {
-  console.log(`Simulating sync with ${crmName} for:`, contactName);
-  return new Promise(resolve => {
-    setTimeout(() => {
-      // Randomly simulate success or failure for demonstration
-      if (Math.random() > 0.1) { // 90% success rate
-        resolve({
-          success: true,
-          message: `Successfully synced ${contactName || 'contact'} to ${crmName}.`
-        });
-      } else {
-        resolve({
-          success: false,
-          message: `Failed to sync contact to ${crmName}. Please try again.`
-        });
-      }
-    }, 1500); // Simulate network latency
-  });
-};
+export interface CrmSyncResult {
+  success: boolean;
+  message: string;
+  /** True while no CRM backend exists, so the UI can explain rather than fail. */
+  notImplemented: boolean;
+}
 
+export const CRM_NOT_IMPLEMENTED_MESSAGE =
+  'CRM sync is not connected yet, so this contact has not been saved anywhere. ' +
+  'Copy the details before scanning the next card.';
 
 export const syncToCrm = async (
-  contact: ContactInfo,
-  crm: Crm
-): Promise<{ success: boolean; message: string }> => {
-  if (!contact.personName && !contact.businessName) {
-    throw new Error("Cannot sync contact without a name or business name.");
-  }
-
-  const contactIdentifier = contact.personName || contact.businessName;
-
-  switch (crm) {
-    case Crm.HUBSPOT:
-      return simulateApiCall('HubSpot', contactIdentifier);
-    case Crm.SALESFORCE:
-      return simulateApiCall('Salesforce', contactIdentifier);
-    case Crm.GOOGLE_CONTACTS:
-        return simulateApiCall('Google Contacts', contactIdentifier);
-    case Crm.NONE:
-      throw new Error("Please select a CRM system to sync to.");
-    default:
-      throw new Error("Unsupported CRM system.");
-  }
+  _contact: ContactInfo,
+  _crm: Crm
+): Promise<CrmSyncResult> => {
+  return {
+    success: false,
+    message: CRM_NOT_IMPLEMENTED_MESSAGE,
+    notImplemented: true,
+  };
 };
