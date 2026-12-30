@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Design tokens previously declared inline against the Tailwind CDN script.
+   The CDN build is explicitly not for production, so the same palette now
+   lives here and is compiled at build time. */
+@theme {
+  --color-brand-primary: #4f46e5;
+  --color-brand-secondary: #7c3aed;
+  --color-dark-bg: #111827;
+  --color-dark-card: #1f2937;
+  --color-dark-border: #374151;
+  --color-dark-text: #d1d5db;
+  --color-dark-text-secondary: #9ca3af;
+
+  --animate-fade-in: fade-in 0.3s ease-out;
+}
+
+/* `animate-fade-in` was referenced by six components but never defined in the
+   CDN config, so it silently did nothing. Defining it here makes it real. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in {
+    animation: none;
+  }
+}

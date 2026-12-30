@@ -6,6 +6,7 @@ import { syncToCrm } from '../services/crmService';
 import { createGmailDraft } from '../services/messagingService';
 import SpinnerIcon from './icons/SpinnerIcon';
 import PaperPlaneIcon from './icons/PaperPlaneIcon';
+import { formatForDisplay, whatsAppLink as buildWhatsAppLink } from '../lib/phone';
 
 // Re-usable component for displaying a field
 const InfoField: React.FC<{ label: string; value?: string | string[] }> = ({ label, value }) => {
@@ -78,6 +79,12 @@ const CrmIntegration: React.FC<{ contact: ContactInfo }> = ({ contact }) => {
   return (
     <div className="bg-gray-800 p-4 rounded-lg">
       <h3 className="text-lg font-semibold text-white mb-2">CRM Integration</h3>
+      {/* This flow is not wired to any backend yet. Saying so up front is the
+          point: the previous build reported success without storing anything. */}
+      <p className="text-sm text-amber-300 bg-amber-900/30 border border-amber-700/50 rounded-md px-3 py-2 mb-3">
+        Not connected yet — scanned contacts are <strong>not saved anywhere</strong> and are lost when
+        you reload. Copy anything you need before scanning the next card.
+      </p>
       <div className="flex flex-col sm:flex-row gap-2">
         <select
           value={selectedCrm}
@@ -122,9 +129,10 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ data, onReset, googleUs
     setDraftStatus({ loading: false, message: result.message, success: result.success });
   };
 
-  const whatsAppLink = data.phoneNumber && data.generatedSms
-    ? `https://wa.me/${data.phoneNumber.replace(/\D/g, '')}?text=${encodeURIComponent(data.generatedSms)}`
-    : '#';
+  // Cards often print numbers with no country code. Stripping non-digits (the
+  // previous approach) produced wa.me links that opened to nothing, so the
+  // number is parsed against a default region first.
+  const whatsAppLink = buildWhatsAppLink(data.phoneNumber, data.generatedSms);
 
   const isDraftButtonDisabled = !data.generatedEmail || !gapiReady || draftStatus.loading || draftStatus.success;
 
@@ -139,7 +147,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ data, onReset, googleUs
             <InfoField label="Designation" value={data.designation} />
             <InfoField label="Business Name" value={data.businessName} />
             <InfoField label="Email" value={data.email} />
-            <InfoField label="Phone Number" value={data.phoneNumber} />
+            <InfoField label="Phone Number" value={formatForDisplay(data.phoneNumber)} />
             <InfoField label="Website" value={data.website} />
             <InfoField label="Industry" value={data.industry} />
             <InfoField label="Social Media" value={data.socialMedia} />
@@ -169,15 +177,21 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ data, onReset, googleUs
           
           <ActionCard title="Generated SMS / WhatsApp" content={data.generatedSms}>
             <a
-              href={whatsAppLink}
+              href={whatsAppLink ?? '#'}
               target="_blank"
               rel="noopener noreferrer"
-              className={`w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-4 rounded-md transition ${!data.phoneNumber || !data.generatedSms ? 'opacity-50 cursor-not-allowed' : ''}`}
-              onClick={(e) => { if (!data.phoneNumber || !data.generatedSms) e.preventDefault(); }}
+              aria-disabled={!whatsAppLink}
+              className={`w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-4 rounded-md transition ${!whatsAppLink ? 'opacity-50 cursor-not-allowed' : ''}`}
+              onClick={(e) => { if (!whatsAppLink) e.preventDefault(); }}
             >
               <MessageIcon className="w-5 h-5" />
               Send via WhatsApp
             </a>
+            {!whatsAppLink && data.phoneNumber && (
+              <p className="text-xs text-center text-amber-300 mt-2">
+                "{data.phoneNumber}" isn't a dialable number. Add the country code to send on WhatsApp.
+              </p>
+            )}
           </ActionCard>
           
           <CrmIntegration contact={data} />

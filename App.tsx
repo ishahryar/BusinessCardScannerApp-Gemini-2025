@@ -9,27 +9,31 @@ import SetupInstructions from './components/SetupInstructions'; // New component
 import { extractAndGenerate } from './services/geminiService';
 import SparklesIcon from './components/icons/SparklesIcon';
 import { GOOGLE_CLIENT_ID } from './config'; // Import the ID
+import type { NormalisedImage } from './lib/image';
 
 // This is required for the gapi script loaded in index.html
 declare const gapi: any;
 
+// A configured Client ID is a 12-digit project number followed by the Google
+// domain. The previous check looked for the literal string "YOUR_GOOGLE_CLIENT_ID",
+// which no real or placeholder value ever contained, so the setup screen was
+// unreachable dead code.
+const isClientIdConfigured = /^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID ?? '');
+
 const App: React.FC = () => {
-  // Check for placeholder Client ID and set the initial state accordingly.
-  const isSetupRequired = !GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes("YOUR_GOOGLE_CLIENT_ID");
   const [appState, setAppState] = useState<AppState>(
-    isSetupRequired ? AppState.SETUP_REQUIRED : AppState.CONNECTIONS
+    isClientIdConfigured ? AppState.CONNECTIONS : AppState.SETUP_REQUIRED
   );
 
   const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [googleUser, setGoogleUser] = useState<GoogleUser | null>(null);
   const [tokenClient, setTokenClient] = useState<TokenClient | null>(null);
-  const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedData, setExtractedData] = useState<ContactInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [gapiReady, setGapiReady] = useState(false);
 
   useEffect(() => {
-    if (isSetupRequired) return; // Don't initialize GAPI if setup is needed.
+    if (!isClientIdConfigured) return; // Don't initialize GAPI if setup is needed.
 
     // This effect initializes the Google API client, which is necessary for the Gmail API.
     const initializeGapiClient = async () => {
@@ -49,57 +53,59 @@ const App: React.FC = () => {
     if (typeof gapi !== 'undefined') {
       initializeGapiClient();
     }
-  }, [isSetupRequired]);
+  }, []);
 
-  const handleConnectionsComplete = (user: GoogleUser, client: TokenClient) => {
+  // These handlers are passed to children that use them as effect dependencies,
+  // so they are memoised to avoid re-running those effects on every render.
+  const handleConnectionsComplete = useCallback((user: GoogleUser, client: TokenClient) => {
     setGoogleUser(user);
     setTokenClient(client);
     setAppState(AppState.PROFILE);
-  };
+  }, []);
 
-  const handleProfileSubmit = (data: UserProfileData) => {
+  const handleProfileSubmit = useCallback((data: UserProfileData) => {
     setUserProfile(data);
     setAppState(AppState.CAPTURE);
-  };
+  }, []);
 
-  const handleImageCapture = useCallback(async (imageBase64: string) => {
+  const handleImageCapture = useCallback(async (image: NormalisedImage) => {
     if (!userProfile) {
       setError("User profile is not set. Please go back and fill it out.");
       setAppState(AppState.PROFILE);
       return;
     }
-    setCapturedImage(imageBase64);
     setAppState(AppState.PROCESSING);
     setError(null);
 
     try {
-      const result = await extractAndGenerate(imageBase64, userProfile);
+      const result = await extractAndGenerate(image, userProfile);
       setExtractedData(result);
       setAppState(AppState.RESULTS);
     } catch (err) {
       console.error(err);
-      setError("Failed to process the image. The AI model might be busy. Please try again.");
+      // Surface the real reason (missing key, blocked response, malformed JSON)
+      // rather than always blaming model load.
+      setError(err instanceof Error ? err.message : "Failed to process the image. Please try again.");
       setAppState(AppState.CAPTURE);
     }
   }, [userProfile]);
-  
-  const handleReset = () => {
+
+  const handleReset = useCallback(() => {
     setAppState(AppState.CAPTURE);
-    setCapturedImage(null);
     setExtractedData(null);
     setError(null);
-  };
-  
-  const handleProfileEdit = () => {
+  }, []);
+
+  const handleProfileEdit = useCallback(() => {
     setAppState(AppState.PROFILE);
-  };
+  }, []);
 
   const renderContent = () => {
     switch (appState) {
       case AppState.SETUP_REQUIRED:
         return <SetupInstructions />;
       case AppState.CONNECTIONS:
-        return <ConnectAccounts onComplete={handleConnectionsComplete} gapiReady={gapiReady} />;
+        return <ConnectAccounts onComplete={handleConnectionsComplete} />;
       case AppState.PROFILE:
         return <UserProfile onSubmit={handleProfileSubmit} initialData={userProfile} />;
       case AppState.CAPTURE:
